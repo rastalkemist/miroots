@@ -45,7 +45,7 @@
       <span>Fond compté</span>
       <output class="somme" id="totalFond" aria-live="polite">0</output>
     </div>
-    <button class="btn-b action-large" id="btnOuvrir">Ouvrir le tiroir</button>
+    <button class="btn btn-solid theme-inverse btn-lg action-large" id="btnOuvrir">Ouvrir le tiroir</button>
     <div class="recap-erreurs cache" id="erreurTiroir" role="alert"></div>
   </section>
 
@@ -58,12 +58,12 @@
     <p class="aide">Le numéro du client, puis son code — ou le jour de sa venue.</p>
 
     <label class="etiquette" for="qTel">Numéro du client</label>
-    <input class="champ-b" type="tel" id="qTel" inputmode="tel" autocomplete="off">
+    <input class="form-control form-control-lg" type="tel" id="qTel" inputmode="tel" autocomplete="off">
     <label class="etiquette" for="qCode">Code</label>
-    <input class="champ-b" type="text" id="qCode" maxlength="6" autocapitalize="characters" spellcheck="false" autocomplete="off">
+    <input class="form-control form-control-lg" type="text" id="qCode" maxlength="6" autocapitalize="characters" spellcheck="false" autocomplete="off">
     <label class="etiquette" for="qJour">ou jour de la venue</label>
-    <input class="champ-b" type="date" id="qJour">
-    <button class="btn-b action-large" id="btnChercher">Chercher la vente</button>
+    <input class="form-control form-control-lg" type="date" id="qJour">
+    <button class="btn btn-solid theme-inverse btn-lg action-large" id="btnChercher">Chercher la vente</button>
     <div class="recap-erreurs cache" id="erreurRech" role="alert"></div>
 
     <div id="vente" class="cache">
@@ -86,7 +86,7 @@
         <div class="monnaie cache" id="monnaie" role="status" aria-live="polite"></div>
       </div>
 
-      <button class="btn-b action-large" id="btnEncaisser">Encaisser</button>
+      <button class="btn btn-solid theme-inverse btn-lg action-large" id="btnEncaisser">Encaisser</button>
       <div class="recap-erreurs cache" id="erreurEnc" role="alert"></div>
     </div>
   </section>
@@ -96,7 +96,7 @@
       <span class="titre" id="faitTitre">Encaissé</span>
       <span class="aide" id="faitDit"></span>
     </div>
-    <button class="btn-b action-large" id="btnSuivant">Encaisser une autre vente</button>
+    <button class="btn btn-solid theme-inverse btn-lg action-large" id="btnSuivant">Encaisser une autre vente</button>
   </section>
 
 </main>
