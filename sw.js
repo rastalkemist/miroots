@@ -21,7 +21,7 @@
  */
 'use strict';
 
-var VERSION   = 'a53efb035e1cb626';
+var VERSION   = '47145bdb062372cb';
 var COQUE     = 'roots-coque-'    + VERSION;
 var IMMUABLE  = 'roots-immuable-' + VERSION;
 var A_GARDER  = [COQUE, IMMUABLE];
