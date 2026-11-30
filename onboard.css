@@ -74,7 +74,7 @@
   /* La tache prend la largeur de la piste ; son contenu s'aligne a gauche
      dans la pilule. */
   .ouv-geste{ display:flex; font:inherit; border:0; -webkit-appearance:none; align-items:center; gap:var(--esp-4); width:100%; margin:0;
-    background:var(--blanc); border-radius:var(--rayon-pilule);
+    background:var(--blanc); border-radius:var(--rayon-bouton);
     padding: var(--esp-4) var(--esp-6); text-align:left;
     box-shadow: 0 18px 44px rgba(var(--ombre-teinte),.14) }
   /* La pastille de la tache mere porte le meme trait que celles de ses filles :

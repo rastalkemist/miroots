@@ -448,7 +448,7 @@
   padding: var(--esp-3) var(--esp-4);
   background: var(--univers);
   color: var(--blanc);
-  border-radius: var(--rayon-pilule);
+  border-radius: var(--rayon-bouton);
   font-family: var(--font-eclat);
   font-weight: var(--w-bold);
   font-size: var(--t-h4);
@@ -496,7 +496,7 @@
 }
 :where(body.p-space) .bouton-contour{
   min-height: var(--cible-min); padding-inline: var(--esp-4);
-  border: var(--limite-ep) solid var(--univers); border-radius: var(--rayon-pilule);
+  border: var(--limite-ep) solid var(--univers); border-radius: var(--rayon-bouton);
   background: none; color: var(--univers);
   font-family: var(--font-eclat); font-weight: var(--w-bold); font-size: var(--t-16);
   cursor: pointer;
@@ -710,7 +710,7 @@
 :where(body.p-space) .note-quand{ font-size: var(--t-12); color: var(--encre-discrete) }
 :where(body.p-space) .bouton-doux{
   border: var(--limite-ep) solid var(--limite-controle); color: var(--encre);
-  background: none; border-radius: var(--rayon-pilule);
+  background: none; border-radius: var(--rayon-bouton);
   min-height: calc(var(--cible-min) - var(--esp-2));
   padding-inline: var(--esp-4); font-size: var(--t-14); cursor: pointer;
 }
