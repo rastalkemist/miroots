@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; script-src 'self' 'sha256-zq8VBJJwdYBKfEemUSbHzbOJ8W43mw9ygKAfrEr3tzU=' 'sha256-+Mu1IqYCLtnzjtQMslODpgiWRMh/TZF6BB7+Ye7wE+o='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://xrqorebcgnixcbqqeoll.supabase.co; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; script-src 'self' 'sha256-zq8VBJJwdYBKfEemUSbHzbOJ8W43mw9ygKAfrEr3tzU=' 'sha256-XyMRPgy0geCAiMVp5h+8C0XS+4f7pIpgNo1m0dga0u0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://xrqorebcgnixcbqqeoll.supabase.co; manifest-src 'self'">
 <title>Mi Roots | La carte</title>
 <meta name="description" content="l’app pour NU">
 <meta property="og:type" content="website">
@@ -41,7 +41,7 @@
         <span class="mot" id="motMode">Mi</span>
         <span class="reste">
           <span class="sub">(solo)</span>
-          <span class="switch" id="switchMode" aria-label="Basculer Mi / NU" data-al-chrome="mode"><span class="knob"></span></span>
+          <span class="bascule" id="switchMode" aria-label="Basculer Mi / NU" data-al-chrome="mode"><span class="knob"></span></span>
           <span class="sub">(social)</span>
           <span class="nu">NU</span>
         </span>
@@ -65,7 +65,7 @@
 </div>
 
 <button class="barre-panier cachee" id="barrePanier">
-  <span><span class="badge" id="badgeQte">0</span><span data-t="voirCommande">Voir ma commande</span></span>
+  <span><span class="marque-table" id="badgeQte">0</span><span data-t="voirCommande">Voir ma commande</span></span>
   <span id="barreTotal"></span>
 </button>
 
@@ -136,7 +136,7 @@
   <div class="tete"><button class="fermer" id="fermerMenu" aria-label="Fermer" data-al-chrome="fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div id="sections"></div>
 </div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="avis" id="toast" role="status" aria-live="polite"></div>
 
 
 <script>
@@ -466,7 +466,7 @@
       el.appendChild(plus);
     } else {
       var st = document.createElement('div');
-      st.className = 'stepper';
+      st.className = 'pas-a-pas';
       var bm = document.createElement('button');
       bm.type = 'button';
       bm.setAttribute('aria-label', '−');

@@ -41,7 +41,7 @@
         <span class="mot" id="motMode">Mi</span>
         <span class="reste">
           <span class="sub">(solo)</span>
-          <span class="switch" id="switchMode" aria-label="Basculer Mi / NU" data-al-chrome="mode"><span class="knob"></span></span>
+          <span class="bascule" id="switchMode" aria-label="Basculer Mi / NU" data-al-chrome="mode"><span class="knob"></span></span>
           <span class="sub">(social)</span>
           <span class="nu">NU</span>
         </span>
@@ -320,7 +320,7 @@
         <span class="etape-valeur" id="valQui" data-t="eQuiVide">Ajouter des voyageurs</span>
       </button>
       <div class="etape-corps rangee-qui" id="corpsQui" hidden>
-        <div class="stepper" role="group" aria-labelledby="etQui">
+        <div class="pas-a-pas" role="group" aria-labelledby="etQui">
           <button type="button" class="personnes-moins" aria-label="Moins" data-al-chrome="moins"><svg class="i"><use href="#i-minus"/></svg></button>
           <span class="personnes-valeur">1</span>
           <button type="button" class="personnes-plus" aria-label="Plus" data-al-chrome="plus"><svg class="i"><use href="#i-plus"/></svg></button>
@@ -427,7 +427,7 @@
   <div class="tete"><button class="fermer" id="fermerMenu" aria-label="Fermer" data-al-chrome="fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div id="sections"></div>
 </div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="avis" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
