@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; script-src 'self' 'sha256-zq8VBJJwdYBKfEemUSbHzbOJ8W43mw9ygKAfrEr3tzU=' 'sha256-LaJxP23W3CQMs4xlJrIhGjEMDdTfPpJD8MpD5rqdY90='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://xrqorebcgnixcbqqeoll.supabase.co; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; script-src 'self' 'sha256-zq8VBJJwdYBKfEemUSbHzbOJ8W43mw9ygKAfrEr3tzU=' 'sha256-Xg4oIaZPm16ldjLmLj/rQkGhhQeErTFvxtTYcbYhFiQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://xrqorebcgnixcbqqeoll.supabase.co; manifest-src 'self'">
 <title>Mi Space | Ma facture</title>
 <meta name="description" content="l’app pour NU">
 <meta name="robots" content="noindex, nofollow">
@@ -112,6 +112,11 @@
         reservation: 'La facture se remet sur l’appareil qui a servi à payer. Retrouve ta réservation avec ton code et ton numéro, ou passe au comptoir.'
       },
       etapes: {
+        chargement: {
+          titre: 'Ta facture',
+          dit: 'Un instant, on la récupère.',
+          action: '', second: 'Retrouver ma réservation'
+        },
         choix: {
           titre: 'Ta facture',
           dit: 'Elle est établie sur la plateforme de facturation, puis remise ici. Elle reste disponible tant que tu gardes ton code.',
@@ -154,6 +159,11 @@
         reservation: 'Invoices are issued to the device used to pay. Find your booking with your code and phone number, or ask at the counter.'
       },
       etapes: {
+        chargement: {
+          titre: 'Your invoice',
+          dit: 'One moment, fetching it.',
+          action: '', second: 'Find my booking'
+        },
         choix: {
           titre: 'Your invoice',
           dit: 'Your invoice is issued through the tax authority platform and delivered here. It remains available for as long as you keep your code.',
@@ -244,7 +254,9 @@
     if (cmd) vente = { mode: 'commande', id: cmd.id, jeton: cmd.jeton, code: cmd.code };
   }
 
-  var etape = vente ? 'choix' : 'absente';
+  /* Une vente retrouvee se montre d'elle-meme : l'ecran va chercher la piece
+     des son ouverture, sans demander un geste de plus. */
+  var etape = vente ? 'chargement' : 'absente';
   var facture = null;
 
   /* LA PROMESSE SE PLAFONNE. La porte de remise rend « en cours » pour cinq
@@ -268,6 +280,7 @@
     $('dit').textContent = e.dit;
     $('dit').classList.toggle('cache', !e.dit);
     $('action').textContent = e.action;
+    $('action').classList.toggle('cache', !e.action);
     $('second').textContent = t().retrouver[vente ? vente.mode : 'reservation'];
     $('second').classList.remove('cache');
     if (cle === 'absente') $('dit').textContent = t().surAppareil[vente ? vente.mode : 'reservation'];
@@ -459,10 +472,28 @@
     });
   }
 
+  var jetonPiece = null;
+
+  /* Le PDF est compose par le serveur, sur A4, avec le gabarit de la piece
+     envoyee par courriel. Sans reponse, l'impression du navigateur prend le
+     relais : le client n'est jamais laisse sans moyen de garder sa piece. */
+  function telechargerPdf() {
+    if (!jetonPiece) { window.print(); return Promise.resolve(); }
+    return Roots.db.pdfFacture(jetonPiece).then(function (r) {
+      var lien = document.createElement('a');
+      lien.href = URL.createObjectURL(r.fichier);
+      lien.download = r.nom;
+      document.body.appendChild(lien);
+      lien.click();
+      setTimeout(function () { URL.revokeObjectURL(lien.href); lien.remove(); }, 1000);
+    }, function () { window.print(); });
+  }
+
   function chercherPiece() {
     cacherErreur();
     return poserChoix().then(function (r) {
       if (!r || r.facture !== 'prete' || !r.jeton) { montrer(attente()); return; }
+      jetonPiece = r.jeton;
       return Roots.db.consulterFacture(r.jeton).then(function (f) {
         if (f && f.resultat === 'trouvee') { facture = f; montrer('prete'); }
         else montrer(attente());
@@ -484,7 +515,7 @@
 
   function agir(cle) {
     if (cle === 'absente') { location.href = 'index.html'; return; }
-    if (cle === 'prete') { window.print(); return; }
+    if (cle === 'prete') return telechargerPdf();
     return chercherPiece();
   }
 
@@ -531,6 +562,9 @@
   }
 
   appliquerLangue();
+  if (etape === 'chargement') {
+    chercherPiece().then(function () { if (etape === 'chargement') montrer('choix'); });
+  }
 })();
 </script>
 </body>

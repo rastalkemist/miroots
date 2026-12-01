@@ -935,6 +935,22 @@ window.Roots = window.Roots || {};
 
     renouvelerSession: renouveler,
 
+    /* La piece en PDF A4, composee par le serveur. Rend { fichier, nom }. */
+    pdfFacture: function (jeton) {
+      return fetch(BASE + '/functions/v1/facture-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jeton: jeton })
+      }).then(function (r) {
+        if (!r.ok || (r.headers.get('content-type') || '').indexOf('application/pdf') !== 0) {
+          throw new Error('pdf indisponible');
+        }
+        var d = r.headers.get('content-disposition') || '';
+        var m = d.match(/filename="([^"]+)"/);
+        return r.blob().then(function (b) { return { fichier: b, nom: m ? m[1] : 'facture.pdf' }; });
+      });
+    },
+
     consulterFacture: function (jeton) {
       return appeler('consulter_facture', { p_jeton: jeton });
     },
