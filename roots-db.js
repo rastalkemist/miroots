@@ -9,12 +9,11 @@ window.Roots = window.Roots || {};
   var BASE = 'https://xrqorebcgnixcbqqeoll.supabase.co';
   var CLE  = 'sb_publishable_q7JPy-S8pcXJhxeRAFZb3g_fW221MwC';
 
-  /* Prestataire d'encaissement : la cle PUBLIABLE et le mode. Les deux vont
-     ensemble et se changent ensemble — c'est la seule paire du front qui
-     bascule entre essai et production, et elle n'existe qu'ici. La cle privee
-     et le secret de notification ne sont jamais detenus par un navigateur. */
+  /* Paiement mobile : le navigateur ne detient aucune cle du prestataire. La
+     demande part par la fonction `feexpay-demande`, qui porte ses secrets ;
+     `pose` dit seulement si le paiement en ligne est offert. */
   var PAIEMENT = {
-    cle: '512f9ec0f44911efb5aadb3c9a192eba',
+    pose: true,
     essai: true
   };
 
@@ -595,12 +594,12 @@ window.Roots = window.Roots || {};
     remisePaiement: function (o) {
       var remise = {
         paiement: o.paiement, montant: o.montant,
-        cle: PAIEMENT.cle, essai: PAIEMENT.essai,
+        essai: PAIEMENT.essai,
         type: o.type, code: o.code || null, tel: o.tel ? telephone(o.tel) : null
       };
       try { sessionStorage.setItem('roots_remise_paiement', JSON.stringify(remise)); }
       catch (e) { return false; }
-      return !!PAIEMENT.cle;
+      return PAIEMENT.pose;
     },
 
     /* Le canal pose sur la vente, note a cote de la remise. La porte de remise
@@ -620,7 +619,24 @@ window.Roots = window.Roots || {};
       } catch (e) { return false; }
     },
 
-    reglagePaiement: function () { return { pose: !!PAIEMENT.cle, essai: PAIEMENT.essai }; },
+    reglagePaiement: function () { return { pose: PAIEMENT.pose, essai: PAIEMENT.essai }; },
+
+    /* Ce qu'une page de paiement doit savoir d'une intention : montant, objet,
+       etat. Exige l'identifiant de l'intention ET le code de la vente. */
+    consulterIntentionPaiement: function (paiement, code) {
+      return appeler('consulter_intention_paiement', { p_paiement: paiement, p_code: code });
+    },
+
+    /* Demande au telephone du client de valider le paiement. La reponse dit
+       seulement que la demande est partie ; seul l'etat lu en base dit que
+       l'argent a bouge. Aucune session n'est transmise. */
+    demanderPaiementMobile: function (o) {
+      return envoyer('/functions/v1/feexpay-demande', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paiement: o.paiement, code: o.code, telephone: o.telephone, reseau: o.reseau })
+      });
+    },
 
     initierPaiementReservation: function (type, code, tel) {
       return appeler('initier_paiement_reservation', {
@@ -921,6 +937,25 @@ window.Roots = window.Roots || {};
 
     consulterFacture: function (jeton) {
       return appeler('consulter_facture', { p_jeton: jeton });
+    },
+
+    /* ---------- Bons de marché ----------
+       Une seule porte, la fonction `bon-de-marche`, qui établit qui ouvre et
+       transmet au classeur des bons. Ses refus sont écrits pour l'écran : on
+       les rend tels quels, sans passer par la table des messages de la base. */
+    bonDeMarche: function (action, saisie) {
+      return avantAppel().then(function () {
+        return envoyer('/functions/v1/bon-de-marche', {
+          method: 'POST',
+          headers: entetesCourants(),
+          body: JSON.stringify({ action: action, saisie: saisie || null })
+        });
+      })['catch'](function (e) {
+        if (e && (e.code === 403 || e.code === 422 || e.code === 502) && typeof e.brut === 'string' && e.brut) {
+          e.message = e.brut;
+        }
+        throw e;
+      });
     },
 
     /* ---------- Caisse ----------

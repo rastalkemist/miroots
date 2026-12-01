@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self' https://kkiapay.me https://cdn.kkiapay.me https://*.kkiapay.me 'sha256-v9T9VTjEfNa7fSpnXiZFNSBeQprYaDaZ2binSjO8pP8='; connect-src https://kkiapay.me https://*.kkiapay.me wss://*.kkiapay.me; frame-src https://kkiapay.me https://*.kkiapay.me; img-src 'self' data: https://kkiapay.me https://*.kkiapay.me; style-src 'self' 'unsafe-inline' https://kkiapay.me https://*.kkiapay.me; font-src 'self' data:; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; script-src 'self' 'sha256-2QodCDDQ0I0pgl4jlc2uwAB6hQoamXXLLhLoj6L223Q='; connect-src https://xrqorebcgnixcbqqeoll.supabase.co; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; manifest-src 'none'">
 <title>Mi Space | Paiement</title>
 <meta name="description" content="l’app pour NU">
 <meta name="robots" content="noindex, nofollow">
@@ -12,24 +12,20 @@
 <link rel="stylesheet" href="roots-fonts.css">
 <link rel="stylesheet" href="roots-tokens.css">
 <link rel="stylesheet" href="roots.css">
+<script src="roots-db.js"></script>
 <script src="garde.js"></script>
 </head>
 <body class="p-payer" data-surface="claire">
 
 <a class="saut-contenu" href="#contenu" data-t="saut">Aller au contenu</a>
 
-<!-- Cet ecran ne charge ni la passerelle de donnees ni le chrome partage : il
-     n'a besoin d'aucune des deux, et ne pas les charger est le but. Il ne
-     detient ni code de commande, ni jeton, ni cle de base.
-     Le logo est donc pose en balisage, et non tire de la planche d'icones :
-     c'est le seul ecran qui n'execute aucun de nos scripts, et cela prime sur
-     la regle de source unique.
+<!-- Cet ecran charge la passerelle de donnees et aucun script de prestataire :
+     la demande de paiement part par une fonction qui porte les secrets, et le
+     client valide sur son telephone. Il ne detient ni cle, ni jeton.
+     Le logo est pose en balisage, et non tire de la planche d'icones.
      IL PORTE LE MEME BANDEAU QUE LES AUTRES ECRANS — logo, titre, langue —
-     ET AUCUNE NAVIGATION. Ce n'est pas un autre chrome : c'est le chrome
-     commun moins le menu. La distinction n'est pas « payer contre paiement »,
-     elle est « pendant le paiement contre apres » — on n'invite personne a
-     quitter la page tant que l'argent n'a pas bouge.
-     tranche_par: Mika · tranche_le: 2026-08-08 -->
+     ET AUCUNE NAVIGATION : on n'invite personne a quitter la page tant que
+     l'argent n'a pas bouge. -->
 
 <header class="chrome-haut">
   <div class="chrome-inner">
@@ -44,12 +40,33 @@
 <div id="contenu" class="scene">
   <h1 class="hors-ecran" data-t="h1">Paiement</h1>
 
-  <section class="panneau" role="status" aria-live="polite">
+  <section class="panneau" aria-live="polite">
     <h2 class="titre-issue" id="titre">…</h2>
     <p class="dit" id="dit"></p>
     <p class="dit cache" id="ligneMontant"><span class="montant" id="montant"></span></p>
+
+    <div class="cache" id="saisie">
+      <fieldset class="reseaux">
+        <legend class="etiquette" data-t="reseau">Ton réseau</legend>
+        <div class="choix-reseau" id="choixReseau">
+          <button type="button" class="reseau" data-reseau="mtn" aria-pressed="false">MTN</button>
+          <button type="button" class="reseau" data-reseau="moov" aria-pressed="false">Moov</button>
+          <button type="button" class="reseau" data-reseau="celtiis" aria-pressed="false">Celtiis</button>
+        </div>
+      </fieldset>
+      <label class="etiquette" for="tel" data-t="numero">Ton numéro Mobile Money</label>
+      <div class="champ-tel">
+        <span class="indicatif" aria-hidden="true">+229</span>
+        <input id="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="01 00 00 00 00" aria-describedby="aideTel">
+      </div>
+      <p class="aide-champ" id="aideTel" data-t="aideTel">10 chiffres, commençant par 01.</p>
+      <p class="erreur cache" id="erreur" role="alert"></p>
+      <button type="button" class="principal" id="envoyer" data-t="envoyer">Recevoir la demande sur mon téléphone</button>
+    </div>
+
     <div class="apres">
-      <button class="principal cache" id="ouvrir"></button>
+      <button type="button" class="principal cache" id="reessayer"></button>
+      <button type="button" class="lien-second cache" id="changer" data-t="changer">Changer de numéro</button>
       <a class="lien-second" id="second" href="retrouver.html"></a>
     </div>
     <p class="mention plaque-legale" id="archivage" data-t="archivage">Votre facture vous est remise après paiement. Roots en conserve une copie pendant dix ans ; vous pouvez en demander une copie à tout moment en écrivant à gerant@roots.bj.</p>
@@ -63,57 +80,102 @@
   /* ------------------------------------------------------------------
      LA REMISE DU PARCOURS SE FAIT PAR LA MEMOIRE DE SESSION, JAMAIS PAR
      L'ADRESSE. Une reference portee dans une adresse part aussi dans
-     l'historique du navigateur, dans l'en-tete de provenance vers le
-     prestataire, et dans les journaux de l'hebergeur. La memoire de session
-     appartient a l'onglet, ne survit pas a sa fermeture, et ne laisse aucune
-     trace ailleurs.
-     Le montant vient du serveur : cet ecran le PRESENTE, il ne le calcule
-     pas et ne l'accepte de personne d'autre. Ce qui fait foi reste la lecture
-     serveur, faite par l'ecran suivant.
+     l'historique du navigateur et dans les journaux de l'hebergeur. La
+     memoire de session appartient a l'onglet et ne survit pas a sa fermeture.
+     Le montant et l'etat viennent du serveur : cet ecran les PRESENTE, il ne
+     conclut jamais « paye » de lui-meme. Seul l'etat `verifie`, lu en base,
+     fait passer a l'ecran suivant.
+     Le numero saisi part avec la demande et n'est garde nulle part.
      ------------------------------------------------------------------ */
   var CLE_REMISE = 'roots_remise_paiement';
+  /* Relecture de l'etat : toutes les 5 s pendant 3 min, sous le plafond
+     commun des lectures publiques. */
+  var PAS_MS = 5000;
+  var LECTURES_MAX = 36;
 
   var T = {
     fr: {
       descriptionPage: 'l’app pour NU',
       titreEcran: 'Mi Space | Paiement',
       saut: 'Aller au contenu', h1: 'Paiement',
-      ouverture: 'On ouvre le paiement',
-      attends: 'Le paiement s’ouvre dans un instant. Ne ferme pas cette page.',
-      ouvrirBouton: 'Ouvrir le paiement',
-      bloque: 'Le paiement ne s’est pas ouvert',
-      bloqueDit: 'Ton navigateur a empêché le chargement. Réessaie, ou règle au comptoir.',
+      chargement: 'On prépare ton paiement',
+      chargementDit: 'Un instant.',
+      saisie: 'Payer par Mobile Money',
+      saisieDit: 'Choisis ton réseau et ton numéro. La demande arrive sur ton téléphone.',
+      reseau: 'Ton réseau',
+      numero: 'Ton numéro Mobile Money',
+      aideTel: '10 chiffres, commençant par 01.',
+      envoyer: 'Recevoir la demande sur mon téléphone',
+      envoi: 'Envoi de la demande…',
+      attente: 'Valide le paiement sur ton téléphone',
+      attenteDit: 'Saisis ton code secret Mobile Money quand la demande s’affiche. Ne ferme pas cette page.',
+      paye: 'Payé',
+      payeDit: 'Merci. On prépare la suite.',
+      echoue: 'Paiement non abouti',
+      echoueDit: 'Rien n’a été prélevé. Tu peux réessayer.',
+      sansReponse: 'Pas encore de réponse',
+      sansReponseDit: 'La demande n’a pas été validée à temps. Réessaie, ou change de numéro.',
+      reessayer: 'Réessayer',
+      changer: 'Changer de numéro',
+      dejaPaye: 'Rien à payer',
+      dejaPayeDit: 'Ce paiement est déjà réglé, ou il a expiré.',
+      ancienne: 'Ce lien de paiement n’est plus valable',
+      ancienneDit: 'Retrouve ta réservation pour en ouvrir un nouveau.',
       sansRemise: 'Rien à payer ici',
       sansRemiseDit: 'Cette page s’ouvre depuis ta réservation. Retrouve-la pour reprendre.',
+      introuvable: 'Paiement introuvable',
+      introuvableDit: 'Le lien ou le code ne correspond à aucun paiement. Retrouve ta réservation.',
       retour: 'Retrouver ma réservation',
-      onVerifie: 'On vérifie ton paiement',
-      onVerifieDit: 'Un instant, on demande la réponse au serveur.',
+      choisisReseau: 'Choisis ton réseau.',
+      numeroInvalide: 'Vérifie ton numéro : 10 chiffres, commençant par 01.',
+      reseauRefuse: 'Ce réseau n’est pas pris en charge.',
+      tropEssais: 'Trop d’essais. Réessaie dans 30 minutes.',
+      indisponible: 'Service momentanément indisponible. Réessaie dans un instant.',
       alLangue: 'Langue',
-      /* Registre LEGAL : vouvoiement, alors que le reste de l'ecran tutoie.
-         La difference est voulue et se voit — la plaque porte sa voix. */
       archivage: 'Votre facture vous est remise après paiement. Roots en conserve une copie pendant dix ans ; vous pouvez en demander une copie à tout moment en écrivant à gerant@roots.bj.'
     },
     en: {
       descriptionPage: 'the NU app',
       titreEcran: 'Mi Space | Payment',
       saut: 'Skip to content', h1: 'Payment',
-      ouverture: 'Opening payment',
-      attends: 'Payment opens in a moment. Keep this page open.',
-      ouvrirBouton: 'Open payment',
-      bloque: 'Payment did not open',
-      bloqueDit: 'Sorry, the payment window did not load. Try again, or pay at the counter.',
+      chargement: 'Preparing your payment',
+      chargementDit: 'One moment.',
+      saisie: 'Pay with Mobile Money',
+      saisieDit: 'Choose your network and number. The request arrives on your phone.',
+      reseau: 'Your network',
+      numero: 'Your Mobile Money number',
+      aideTel: '10 digits, starting with 01.',
+      envoyer: 'Send the request to my phone',
+      envoi: 'Sending the request…',
+      attente: 'Approve the payment on your phone',
+      attenteDit: 'Enter your Mobile Money PIN when the request appears. Keep this page open.',
+      paye: 'Paid',
+      payeDit: 'Thank you. Preparing the next step.',
+      echoue: 'Payment not completed',
+      echoueDit: 'Nothing was charged. You can try again.',
+      sansReponse: 'No answer yet',
+      sansReponseDit: 'The request was not approved in time. Try again, or change number.',
+      reessayer: 'Try again',
+      changer: 'Change number',
+      dejaPaye: 'Nothing to pay',
+      dejaPayeDit: 'This payment is already settled, or it has expired.',
+      ancienne: 'This payment link is no longer valid',
+      ancienneDit: 'Find your booking to open a new one.',
       sansRemise: 'Nothing to pay here',
       sansRemiseDit: 'This page opens from your booking. Find your booking again to continue.',
+      introuvable: 'Payment not found',
+      introuvableDit: 'The link or code does not match any payment. Find your booking again.',
       retour: 'Find my booking',
-      onVerifie: 'Checking your payment',
-      onVerifieDit: 'One moment. We are checking with the server.',
+      choisisReseau: 'Choose your network.',
+      numeroInvalide: 'Check your number: 10 digits, starting with 01.',
+      reseauRefuse: 'This network is not supported.',
+      tropEssais: 'Too many attempts. Try again in 30 minutes.',
+      indisponible: 'Service temporarily unavailable. Try again in a moment.',
       alLangue: 'Language',
       archivage: 'Your invoice is issued once payment is complete. Roots Inc retains a copy for ten years. You may request a copy at any time by writing to gerant@roots.bj.'
     }
   };
 
-  /* La langue se lit ou les autres ecrans l'ecrivent. Aucune dependance :
-     trois lignes valent mieux qu'un fichier de plus sur cette page. */
   var langue = (navigator.language || 'fr').toLowerCase().indexOf('en') === 0 ? 'en' : 'fr';
   try {
     var l = localStorage.getItem('roots.langue');
@@ -122,14 +184,17 @@
   function t() { return T[langue] || T.fr; }
 
   var $ = function (id) { return document.getElementById(id); };
+  /* Le style en ligne l'emporte sur l'affichage que la feuille donne a un
+     bouton ou a un lien : un element masque le reste quel que soit son role. */
+  function voir(id, oui) { $(id).classList.toggle('cache', !oui); $(id).style.display = oui ? '' : 'none'; }
 
-  /* On retient les CLES du panneau, jamais les textes deja traduits : sinon
-     une bascule de langue laisse le message dans la langue precedente. C'est
-     la meme parade que celle posee sur l'ecran de paiement. */
+  /* On retient les CLES du panneau, jamais les textes traduits : une bascule
+     de langue redit alors le meme etat dans l'autre langue. */
   var etat = null;
+  var cleErreur = null;
 
-  function dire(cTitre, cDit, cBouton) {
-    etat = { titre: cTitre, dit: cDit || null, bouton: cBouton || null };
+  function dire(cTitre, cDit, vue) {
+    etat = { titre: cTitre, dit: cDit || null, vue: vue };
     rendreEtat();
   }
 
@@ -137,52 +202,39 @@
     if (!etat) return;
     $('titre').textContent = t()[etat.titre] || '';
     $('dit').textContent = etat.dit ? (t()[etat.dit] || '') : '';
-    $('ouvrir').classList.toggle('cache', !etat.bouton);
-    if (etat.bouton) $('ouvrir').textContent = t()[etat.bouton] || '';
+    voir('saisie', etat.vue === 'saisie');
+    voir('reessayer', etat.vue === 'echec' || etat.vue === 'delai');
+    voir('changer', etat.vue === 'delai');
+    $('reessayer').textContent = t().reessayer;
+    $('erreur').textContent = cleErreur ? (t()[cleErreur] || '') : '';
+    voir('erreur', !!cleErreur && etat.vue === 'saisie');
   }
 
-  /* Le nom de l'ecran se pose dans les fentes qui le demandent — l'onglet et
-     le titre de la carte de partage — depuis une seule chaine. Une fente qui
-     porterait sa propre version serait un second nom. */
-  /* La description de l'app est unique : les deux fentes qui la portent
-     recoivent la meme chaine, et elle suit la langue lue. */
-  function poserDescription(mot) {
-    if (!mot) return;
-    ['meta[name="description"]', 'meta[property="og:description"]'].forEach(function (sel) {
-      var el = document.querySelector(sel);
-      if (el) el.setAttribute('content', mot);
-    });
-  }
+  function erreur(cle) { cleErreur = cle; rendreEtat(); }
 
-  function poserNom(mot) {
-    if (!mot) return;
-    document.title = mot;
-    var og = document.querySelector('meta[property="og:title"]');
-    if (og) og.setAttribute('content', mot);
+  function poserMeta(sel, mot) {
+    var el = document.querySelector(sel);
+    if (el && mot) el.setAttribute('content', mot);
   }
 
   function appliquerLangue() {
-    poserNom(t().titreEcran);
-    poserDescription(t().descriptionPage);
+    document.title = t().titreEcran;
+    poserMeta('meta[name="description"]', t().descriptionPage);
     document.documentElement.lang = langue;
     document.querySelectorAll('[data-t]').forEach(function (el) {
       var v = t()[el.getAttribute('data-t')];
       if (typeof v === 'string') el.textContent = v;
     });
-    /* Un libelle lu par un lecteur d'ecran est un texte comme un autre : il
-       suit la langue. Cet ecran ne charge aucun script partage, il porte donc
-       le sien. */
     document.querySelectorAll('[data-al]').forEach(function (el) {
       var v = t()[el.getAttribute('data-al')];
       if (typeof v === 'string') el.setAttribute('aria-label', v);
     });
     $('second').textContent = t().retour;
     $('btnLangue').textContent = langue === 'fr' ? 'EN' : 'FR';
+    if (envoiEnCours) $('envoyer').textContent = t().envoi;
     rendreEtat();
   }
 
-  /* La langue s'ecrit la ou les autres ecrans la lisent : une bascule ici
-     suit le visiteur sur l'ecran suivant. */
   $('btnLangue').addEventListener('click', function () {
     langue = langue === 'fr' ? 'en' : 'fr';
     try { localStorage.setItem('roots.langue', langue); } catch (e) {}
@@ -196,66 +248,137 @@
     if (brut) remise = JSON.parse(brut);
   } catch (e) { remise = null; }
 
+  var envoiEnCours = false;
   appliquerLangue();
 
-  if (!remise || !remise.paiement || !remise.cle) {
-    dire('sansRemise', 'sansRemiseDit', null);
+  if (!remise || !remise.paiement || !remise.code) {
+    dire('sansRemise', 'sansRemiseDit', 'retour');
     return;
   }
 
-  if (typeof remise.montant === 'number' && remise.montant > 0) {
-    $('montant').textContent = String(remise.montant).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA';
-    $('ligneMontant').classList.remove('cache');
+  function poserMontant(n) {
+    if (typeof n !== 'number' || !(n > 0)) return;
+    $('montant').textContent = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA';
+    voir('ligneMontant', true);
   }
 
-  /* ---------- Le passage a l'ecran qui interroge le serveur ----------
-     Le retour du widget ne vaut rien : il ne dit pas qu'un paiement a eu lieu.
-     Cet ecran ne conclut donc RIEN et rend la main a celui qui demande la
-     verite au serveur. La remise reste en place pour lui. */
+  /* Le numero de la reservation, s'il est un numero beninois, se propose ;
+     le client le change s'il paie depuis un autre telephone. */
+  (function proposerNumero() {
+    var n = String(remise.tel || '').replace(/\D/g, '');
+    if (n.indexOf('229') === 0) n = n.slice(3);
+    if (/^01\d{8}$/.test(n)) $('tel').value = n;
+  })();
+
+  /* ---------- Le reseau ---------- */
+  var reseau = null;
+  /* Etat lu juste avant la demande : un `echoue` deja present avant elle
+     appartient a l'essai precedent et ne dit rien de celui-ci. */
+  var etatAvant = null;
+  $('choixReseau').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-reseau]');
+    if (!b) return;
+    reseau = b.getAttribute('data-reseau');
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) {
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    if (cleErreur === 'choisisReseau' || cleErreur === 'reseauRefuse') erreur(null);
+  });
+
+  $('tel').addEventListener('input', function () {
+    var v = this.value.replace(/\D/g, '').slice(0, 10);
+    if (v !== this.value) this.value = v;
+    if (cleErreur === 'numeroInvalide') erreur(null);
+  });
+
+  /* ---------- L'envoi ---------- */
+  function motifDeRefus(e) {
+    var statut = e && e.code;
+    var dit = String((e && e.brut) || '');
+    if (statut === 400 && dit.indexOf('numero') >= 0) return { cle: 'numeroInvalide' };
+    if (statut === 400 && dit.indexOf('reseau') >= 0) return { cle: 'reseauRefuse' };
+    if (statut === 404) return { ecran: ['introuvable', 'introuvableDit'] };
+    if (statut === 409 && dit.indexOf('prestataire') >= 0) return { ecran: ['ancienne', 'ancienneDit'] };
+    if (statut === 409) return { ecran: ['dejaPaye', 'dejaPayeDit'] };
+    if (statut === 429) return { cle: 'tropEssais' };
+    return { cle: 'indisponible' };
+  }
+
+  function envoyer() {
+    if (envoiEnCours) return;
+    var tel = $('tel').value.trim();
+    if (!reseau) { erreur('choisisReseau'); return; }
+    if (!/^01\d{8}$/.test(tel)) { erreur('numeroInvalide'); $('tel').focus(); return; }
+    erreur(null);
+    envoiEnCours = true;
+    $('envoyer').disabled = true;
+    $('envoyer').textContent = t().envoi;
+    Roots.db.demanderPaiementMobile({
+      paiement: remise.paiement, code: remise.code, telephone: tel, reseau: reseau
+    }).then(function () {
+      attendre();
+    }, function (e) {
+      var m = motifDeRefus(e);
+      if (m.ecran) { dire(m.ecran[0], m.ecran[1], 'retour'); } else { erreur(m.cle); }
+    }).then(function () {
+      envoiEnCours = false;
+      $('envoyer').disabled = false;
+      $('envoyer').textContent = t().envoyer;
+    });
+  }
+  $('envoyer').addEventListener('click', envoyer);
+
+  /* ---------- L'attente ----------
+     Une lecture qui echoue ne conclut rien : la suivante peut repondre. */
+  var minuterie = null;
+  function attendre() {
+    dire('attente', 'attenteDit', 'attente');
+    var n = 0;
+    clearTimeout(minuterie);
+    (function lire() {
+      n++;
+      Roots.db.consulterIntentionPaiement(remise.paiement, remise.code).then(function (r) {
+        var e = r && r.etat;
+        if (e === 'verifie') { suite(); return; }
+        if (e === 'echoue' && etatAvant !== 'echoue') { etatAvant = 'echoue'; dire('echoue', 'echoueDit', 'echec'); return; }
+        relancer();
+      }, relancer);
+      function relancer() {
+        if (n >= LECTURES_MAX) { dire('sansReponse', 'sansReponseDit', 'delai'); return; }
+        minuterie = setTimeout(lire, PAS_MS);
+      }
+    })();
+  }
+
+  /* L'ecran suivant redemande l'etat au serveur et porte la suite (facture).
+     La remise reste en place pour lui. */
   function suite() {
-    dire('onVerifie', 'onVerifieDit', null);
+    dire('paye', 'payeDit', 'paye');
     location.replace('paiement.html');
   }
 
-  /* ---------- L'ouverture ---------- */
-  var monte = false;
+  $('reessayer').addEventListener('click', function () { dire('saisie', 'saisieDit', 'saisie'); envoyer(); });
+  $('changer').addEventListener('click', function () {
+    dire('saisie', 'saisieDit', 'saisie');
+    $('tel').focus();
+  });
 
-  function ouvrirWidget() {
-    if (!window.openKkiapayWidget) {
-      dire('bloque', 'bloqueDit', 'ouvrirBouton');
+  /* ---------- L'ouverture : l'intention se relit avant toute saisie ---------- */
+  dire('chargement', 'chargementDit', 'chargement');
+  poserMontant(remise.montant);
+  Roots.db.consulterIntentionPaiement(remise.paiement, remise.code).then(function (r) {
+    if (!r || r.resultat !== 'trouvee') { dire('introuvable', 'introuvableDit', 'retour'); return; }
+    poserMontant(r.montant);
+    if (r.etat === 'verifie') { suite(); return; }
+    etatAvant = r.etat || null;
+    if (r.etat === 'initie' || r.etat === 'echoue' || !r.etat) {
+      dire('saisie', 'saisieDit', 'saisie');
       return;
     }
-    try {
-      /* `partnerId` est ce par quoi le serveur retrouve le paiement. `data` le
-         redit : le recepteur cherche l'un puis l'autre, et deux chemins valent
-         mieux qu'un sur la piece qui rattache l'argent a la vente. */
-      window.openKkiapayWidget({
-        amount: remise.montant,
-        key: remise.cle,
-        sandbox: remise.essai === true,
-        position: 'center',
-        partnerId: remise.paiement,
-        data: JSON.stringify({ paiement: remise.paiement })
-      });
-      if (window.addSuccessListener) window.addSuccessListener(suite);
-      if (window.addFailedListener) window.addFailedListener(suite);
-    } catch (e) {
-      dire('bloque', 'bloqueDit', 'ouvrirBouton');
-    }
-  }
-
-  function charger() {
-    if (monte) { ouvrirWidget(); return; }
-    dire('ouverture', 'attends', null);
-    var s = document.createElement('script');
-    s.src = 'https://cdn.kkiapay.me/k.js';
-    s.onload = function () { monte = true; ouvrirWidget(); };
-    s.onerror = function () { dire('bloque', 'bloqueDit', 'ouvrirBouton'); };
-    document.head.appendChild(s);
-  }
-
-  $('ouvrir').addEventListener('click', charger);
-  charger();
+    dire('dejaPaye', 'dejaPayeDit', 'retour');
+  }, function () {
+    dire('saisie', 'saisieDit', 'saisie');
+  });
 })();
 </script>
 </body>

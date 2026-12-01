@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; script-src 'self' 'sha256-zq8VBJJwdYBKfEemUSbHzbOJ8W43mw9ygKAfrEr3tzU='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://xrqorebcgnixcbqqeoll.supabase.co; manifest-src 'self'">
+<title>Mi Roots | Bons</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="vendor/bootstrap-roots.min.css">
+<link rel="stylesheet" href="roots-fonts.css">
+<link rel="stylesheet" href="roots-tokens.css">
+<link rel="stylesheet" href="roots.css">
+<script src="roots-db.js"></script>
+<script src="roots.js"></script>
+<script src="garde.js"></script>
+</head>
+<body class="p-bons" data-public="equipe">
+
+<script>Roots.sprite()</script>
+
+<a class="saut-contenu" href="#contenu">Aller au contenu</a>
+<header class="barre-bons">
+  <div class="container d-flex align-items-center justify-content-between gap-3">
+    <span class="poste">Bons</span>
+    <span class="qui" id="qui" hidden><span id="quiNom"></span> · <button type="button" class="btn btn-link" id="sortir">Sortir</button></span>
+  </div>
+</header>
+
+<main id="contenu" class="container">
+
+  <section id="entree" hidden>
+    <h1>Entrer</h1>
+    <div id="etapeCourriel">
+      <div class="form-field">
+<label class="form-label" for="courriel">Ton adresse électronique</label>
+      <input class="form-control form-control-lg" id="courriel" type="email" inputmode="email" autocomplete="email">
+</div>
+      <div class="d-grid mt-4"><button type="button" class="btn btn-solid theme-inverse btn-lg" id="btnCode">Recevoir un code</button></div>
+    </div>
+    <div id="etapeCode" hidden>
+      <p class="aide" id="codeEnvoye"></p>
+      <div class="form-field">
+<label class="form-label" for="code">Code reçu</label>
+      <input class="form-control form-control-lg" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+</div>
+      <div class="d-grid mt-4"><button type="button" class="btn btn-solid theme-inverse btn-lg" id="btnEntrer">Entrer</button></div>
+    </div>
+    <p class="alert theme-danger mt-4" id="erreurEntree" role="alert" hidden></p>
+  </section>
+
+  <section id="refus" hidden>
+    <h1>Accès refusé</h1>
+    <p id="refusDit"></p>
+  </section>
+
+  <section id="saisie" hidden>
+    <h1>Ouvrir un bon</h1>
+    <div class="row g-4">
+      <div class="lg:col-7">
+        <div class="form-field">
+<label class="form-label" for="acheteur">Qui achète ?</label>
+        <select class="form-control form-control-lg" id="acheteur"><option value="">Chargement…</option></select>
+</div>
+        <div id="autre" hidden>
+          <div class="form-field mt-4">
+<label class="form-label" for="autreNom">Son nom</label>
+          <input class="form-control form-control-lg" id="autreNom" autocomplete="off">
+</div>
+          <div class="form-field mt-4">
+<label class="form-label" for="autreTel">Son numéro</label>
+          <input class="form-control form-control-lg" id="autreTel" inputmode="tel" autocomplete="off">
+</div>
+          <fieldset class="mt-4">
+            <legend class="form-label">Sur WhatsApp ?</legend>
+            <div class="btn-group" role="group">
+              <label class="btn btn-check btn-outline theme-inverse btn-lg"><input type="radio" name="autreWa" id="waOui" value="1" autocomplete="off" checked>Oui</label>
+              <label class="btn btn-check btn-outline theme-inverse btn-lg"><input type="radio" name="autreWa" id="waNon" value="0" autocomplete="off">Non</label>
+            </div>
+          </fieldset>
+        </div>
+
+        <fieldset class="mt-4">
+          <legend class="form-label">D’où part l’argent ?</legend>
+          <div class="btn-group" role="group" id="comptes"></div>
+        </fieldset>
+
+        <h2 class="mt-4">Les articles</h2>
+        <input class="form-control form-control-lg" id="cherche" type="search" placeholder="Chercher un article" aria-label="Chercher un article" autocomplete="off">
+        <div id="catalogue" class="catalogue"></div>
+        <div class="d-grid mt-4"><button type="button" class="btn btn-outline theme-inverse btn-lg" id="libre">Ajouter un autre article</button></div>
+      </div>
+
+      <div class="lg:col-5">
+        <h2>Le bon</h2>
+        <p class="aide" id="vide">Aucun article. Touche un article pour l’ajouter.</p>
+        <div id="lignes"></div>
+
+        <label class="form-label mt-4" for="transport">Transport (F)</label>
+        <div class="duo">
+          <input class="form-control form-control-lg" id="transport" inputmode="numeric" placeholder="0">
+          <input class="form-control form-control-lg" id="transportPour" placeholder="Pour qui" aria-label="Transport pour qui" autocomplete="off">
+        </div>
+        <label class="form-label mt-4" for="pourCompteDe">Pour le compte de quelqu’un</label>
+        <div class="duo">
+          <input class="form-control form-control-lg" id="pourCompteDe" placeholder="Qui et quoi" autocomplete="off">
+          <input class="form-control form-control-lg" id="pourCompteMontant" inputmode="numeric" placeholder="0" aria-label="Montant pour le compte de quelqu’un">
+        </div>
+        <div id="blocFrais">
+          <div class="form-field mt-4">
+<label class="form-label" for="frais">Frais de retrait (F)</label>
+          <input class="form-control form-control-lg" id="frais" inputmode="numeric" placeholder="0">
+</div>
+        </div>
+
+        <div class="pied-bon">
+          <p class="alert theme-danger" id="erreur" role="alert" hidden></p>
+          <p class="alert theme-warning" id="plafond" hidden></p>
+          <div class="somme"><span class="etiquette">À envoyer</span><output id="total">0 F</output></div>
+          <p class="aide" id="detail">Marchandises 0 F</p>
+          <div class="d-grid"><button type="button" class="btn btn-solid theme-inverse btn-lg" id="ouvrir" disabled>Ouvrir le bon</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="fait" hidden>
+    <p class="aide" id="faitNumero"></p>
+    <p class="etiquette" id="faitLibelle">À envoyer</p>
+    <p class="grand" id="faitSomme"></p>
+    <p class="alert theme-warning" id="faitPlafond" hidden>Ce bon dépasse le plafond. La direction en est informée.</p>
+    <div class="d-grid" id="blocEnvoyer"><a class="btn btn-solid theme-inverse btn-lg" id="envoyer" href="#" target="_blank" rel="noopener">Envoyer le bon</a></div>
+    <p id="sansNumero" hidden>Cette personne n’a pas de numéro. Montre-lui le bon ci-dessous.</p>
+    <pre class="message-bon" id="faitMessage"></pre>
+    <p class="etiquette">Ensuite</p>
+    <p id="faitSuite"></p>
+    <div class="d-grid mt-4"><button type="button" class="btn btn-outline theme-inverse btn-lg" id="nouveau">Ouvrir un autre bon</button></div>
+  </section>
+
+</main>
+<div class="avis" id="toast" role="status" aria-live="polite"></div>
+<script src="bons.js"></script>
+</body>
+</html>
