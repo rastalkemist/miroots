@@ -19,6 +19,10 @@
   var D = { articles: [], equipe: [], plafond: 0, bareme: [], comptes: [] };
   var bon = { compte: '', lignes: [], fraisTouche: false };
   var courriel = '';
+  /* Rangs qui ouvrent un bon, du plus bas au plus haut. L'ecran s'en sert pour
+     ne proposer que ce que la base accepterait ; c'est elle qui decide. */
+  var RANGS_OUVREURS = ['concierge', 'dirigeant', 'admin'];
+  var organisation = null;
 
   var francs = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' F'; };
   var entier = function (v) { var n = Math.round(Number(String(v || '').replace(/\s/g, ''))); return n > 0 ? n : 0; };
@@ -72,10 +76,29 @@
   });
 
   /* ---------- Données ---------- */
+  /* Retient la seule organisation non personnelle ou le rang ouvre un bon.
+     Zero ou plusieurs : refus, l'ecran ne choisit pas a la place de la personne. */
+  function choisirOrganisation() {
+    return Roots.db.mesOrganisations().then(function (liste) {
+      var possibles = (liste || []).filter(function (o) {
+        return !o.personnelle && RANGS_OUVREURS.indexOf(o.rang) >= 0;
+      });
+      if (possibles.length !== 1) {
+        var e = new Error(possibles.length ? 'Plusieurs organisations : choisis-la depuis Mi Space.' : 'Ton compte n’a pas l’accès aux bons.');
+        e.code = 403;
+        throw e;
+      }
+      organisation = possibles[0];
+      return organisation;
+    });
+  }
+
   function charger() {
-    return Roots.db.bonDeMarche('donnees').then(function (d) {
+    return choisirOrganisation().then(function () {
+      return Roots.db.bonDeMarche('donnees', null, organisation.id);
+    }).then(function (d) {
       D = d;
-      $('quiNom').textContent = d.nom;
+      $('quiNom').textContent = d.nom + ' · ' + organisation.nom;
       $('qui').hidden = false;
       dessinerAcheteurs(); dessinerComptes(); dessinerLignes(); dessinerCatalogue(); calculer();
       voir('saisie');
@@ -242,7 +265,7 @@
     var b = this;
     dire('erreur', '');
     b.disabled = true; b.textContent = 'Enregistrement…';
-    Roots.db.bonDeMarche('ouvrir', saisie()).then(montrer, function (e) {
+    Roots.db.bonDeMarche('ouvrir', saisie(), organisation.id).then(montrer, function (e) {
       if (e && e.code === 401) { montrerEntree('Ta session a expiré. Entre à nouveau.'); return; }
       dire('erreur', motDe(e));
     }).then(function () { b.disabled = false; b.textContent = 'Ouvrir le bon'; });

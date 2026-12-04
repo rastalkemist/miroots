@@ -959,12 +959,22 @@ window.Roots = window.Roots || {};
        Une seule porte, la fonction `bon-de-marche`, qui établit qui ouvre et
        transmet au classeur des bons. Ses refus sont écrits pour l'écran : on
        les rend tels quels, sans passer par la table des messages de la base. */
-    bonDeMarche: function (action, saisie) {
+    /* Les organisations de la personne en session, dans le compartiment
+       Mi Space : id, nom, personnelle, rang. */
+    mesOrganisations: function () {
+      return avantAppel().then(function () {
+        var e = entetesCourants();
+        e['Content-Profile'] = 'espace';
+        return envoyer('/rest/v1/rpc/mes_organisations', { method: 'POST', headers: e, body: '{}' });
+      });
+    },
+
+    bonDeMarche: function (action, saisie, organisation) {
       return avantAppel().then(function () {
         return envoyer('/functions/v1/bon-de-marche', {
           method: 'POST',
           headers: entetesCourants(),
-          body: JSON.stringify({ action: action, saisie: saisie || null })
+          body: JSON.stringify({ action: action, organisation: organisation, saisie: saisie || null })
         });
       })['catch'](function (e) {
         if (e && (e.code === 403 || e.code === 422 || e.code === 502) && typeof e.brut === 'string' && e.brut) {

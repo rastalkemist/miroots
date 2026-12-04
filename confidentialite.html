@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; script-src 'self' 'sha256-xLlnKeGAfiqHjgmon5d/Y12mUEkxQ+XNrqS6biezZNI=' 'sha256-zq8VBJJwdYBKfEemUSbHzbOJ8W43mw9ygKAfrEr3tzU=' 'sha256-GYTPrY5ne9j8yE0DCWubdJhu/6o9vVerXitLqkRAWEc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://xrqorebcgnixcbqqeoll.supabase.co; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; script-src 'self' 'sha256-pvSoPujMaYETmf4na/zvfsu2NEPJJ8bTXvGP0YJcjSE=' 'sha256-zq8VBJJwdYBKfEemUSbHzbOJ8W43mw9ygKAfrEr3tzU=' 'sha256-7nD/Qma9uV/KJsSmRpN5PIdvvXcuVsjdK3yM3aZLqWs='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://xrqorebcgnixcbqqeoll.supabase.co; manifest-src 'self'">
 <title>Mi Roots | Politique de confidentialité</title>
 <meta name="description" content="l’app pour NU">
 <meta property="og:type" content="website">
@@ -35,7 +35,7 @@
 (function () {
   var m = new URLSearchParams(location.search).get('monde');
   if (m === 'plan') m = 'space';
-  if (m === 'roam' || m === 'space') document.body.className += ' p-' + m;
+  if (m === 'roam' || m === 'space') document.body.className += ' ' + ({ roam: 'p-benin', space: 'p-manajam' })[m];
 }());
 </script>
 <script>Roots.sprite()</script>
@@ -308,8 +308,8 @@
     });
     /* La page s'ouvre dans l'univers d'ou l'on vient, et son nom le dit : le
        corps porte deja cet univers, il suffit de le lire. */
-    var monde = document.body.className.match(/(?:^|\s)p-(roam|space)(?:\s|$)/);
-    var univers = monde ? 'Mi ' + monde[1].charAt(0).toUpperCase() + monde[1].slice(1) : 'Mi Roots';
+    var monde = ({ benin: 'roam', manajam: 'space' })[(document.body.className.match(/(?:^|\s)p-(benin|manajam)(?:\s|$)/) || [])[1]];
+    var univers = monde ? 'Mi ' + monde.charAt(0).toUpperCase() + monde.slice(1) : 'Mi Roots';
     var nom = univers + ' | ' + t().titreEcran;
     document.title = nom;
     var ogt = document.querySelector('meta[property="og:title"]');
